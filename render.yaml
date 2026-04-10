@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: trading-platform
+    runtime: python
+    repo: https://github.com/YOUR_USERNAME/trading-app
+    plan: free
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn webapp:app --worker-class eventlet --workers 1

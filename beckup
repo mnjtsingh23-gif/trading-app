@@ -1,0 +1,175 @@
+from flask import Flask, request, render_template_string
+
+app = Flask(__name__)
+
+# RSI Function
+def calculate_rsi(closes, period=5):
+    if len(closes) < period + 1:
+        return None
+
+    gains, losses = [], []
+
+    for i in range(1, period + 1):
+        change = closes[i] - closes[i - 1]
+        if change > 0:
+            gains.append(change)
+            losses.append(0)
+        else:
+            gains.append(0)
+            losses.append(abs(change))
+
+    avg_gain = sum(gains) / period
+    avg_loss = sum(losses) / period
+
+    if avg_loss == 0:
+        return 100
+
+    rs = avg_gain / avg_loss
+    return round(100 - (100 / (1 + rs)), 2)
+
+
+def detect_candle_pattern(closes):
+    if len(closes) < 3:
+        return "No pattern"
+
+    c1 = closes[-3]
+    c2 = closes[-2]
+    c3 = closes[-1]
+
+    # Bullish Engulfing
+    if c2 < c1 and c3 > c2 and c3 > c1:
+        return "Bullish Engulfing"
+
+    # Bearish Engulfing
+    if c2 > c1 and c3 < c2 and c3 < c1:
+        return "Bearish Engulfing"
+
+    # Hammer (simple logic)
+    if c3 > c2 and (c3 - c2) < (c2 - c1):
+        return "Hammer"
+
+    return "No clear pattern"
+
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    result = ""
+
+    if request.method == "POST":
+        closes = list(map(float, request.form["closes"].split(",")))
+        rsi = calculate_rsi(closes)
+
+        pattern = detect_candle_pattern(closes)
+
+
+        signal = "Neutral"
+        reason = []
+
+         if request.method == "POST":
+    closes = list(map(float, request.form["closes"].split(",")))
+    rsi = calculate_rsi(closes)
+
+    pattern = detect_candle_pattern(closes)   
+
+    signal = "Neutral"
+    reason = []
+
+    
+    if pattern == "Bullish Engulfing":
+        signal = "BUY"
+        reason.append("Bullish Engulfing pattern")
+
+    elif pattern == "Bearish Engulfing":
+        signal = "SELL"
+        reason.append("Bearish Engulfing pattern")
+
+    elif pattern == "Hammer":
+        signal = "BUY"
+        reason.append("Hammer pattern")
+
+
+        # Candle logic
+        if len(closes) > 1:
+            if closes[-1] > closes[-2]:
+                signal = "BUY"
+                reason.append("Bullish candle")
+            elif closes[-1] < closes[-2]:
+                signal = "SELL"
+                reason.append("Bearish candle")
+
+        # RSI logic
+        if rsi:
+            if rsi < 30:
+                signal = "BUY"
+                reason.append("RSI Oversold")
+            elif rsi > 70:
+                signal = "SELL"
+                reason.append("RSI Overbought")
+
+        # Color logic
+        color_class = "neutral"
+        if signal == "BUY":
+            color_class = "buy"
+        elif signal == "SELL":
+            color_class = "sell"
+
+        result = f"""
+RSI: {rsi} <br>
+Pattern: {pattern} <br>
+<span class='{color_class}'>Final Signal: {signal}</span><br>
+Reason: {', '.join(reason)}
+"""
+
+    return render_template_string("""
+    <html>
+    <head>
+        <title>Trading Signal App</title>
+        <style>
+            body {
+                font-family: Arial;
+                background: #0f172a;
+                color: white;
+                text-align: center;
+                padding: 40px;
+            }
+            input {
+                padding: 10px;
+                width: 300px;
+                margin: 10px;
+            }
+            button {
+                padding: 10px 20px;
+                background: #2563eb;
+                color: white;
+                border: none;
+                cursor: pointer;
+            }
+            .result {
+                margin-top: 20px;
+                font-size: 20px;
+            }
+            .buy { color: #22c55e; }
+            .sell { color: #ef4444; }
+            .neutral { color: #facc15; }
+        </style>
+    </head>
+    <body>
+        <h1>📊 Trading Signal App</h1>
+
+        <form method="post">
+            <p>Enter closing prices (comma separated):</p>
+            <input type="text" name="closes">
+            <br>
+            <button type="submit">Analyze</button>
+        </form>
+
+        <div class="result">
+            {{result|safe}}
+        </div>
+    </body>
+    </html>
+    """, result=result)
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
