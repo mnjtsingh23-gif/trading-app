@@ -1,0 +1,20 @@
+# Trading Platform 📊
+
+Live trading platform with:
+- 🇺🇸 US Stocks (Apple, Microsoft, Tesla, etc.)
+- 🇮🇳 Indian Stocks (Reliance, TCS, HDFC Bank, etc.)
+- Real-time prices updating every 5 seconds
+- Buy/Sell signals using RSI and Moving Averages
+- Candlestick charts
+
+## Features
+- Auto-fetch stocks from exchange
+- Search any stock by name or symbol
+- Live market sentiment
+- Works on mobile and desktop
+
+## Tech Stack
+- Flask (Backend)
+- Socket.IO (Real-time updates)
+- yfinance (Stock data)
+- Chart.js (Candlestick charts)
